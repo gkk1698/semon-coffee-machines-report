@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Análisis de Proveedores de Máquinas de Café</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+      background: #f7f6f3;
+      color: #2d2d2d;
+      font-size: 15px;
+      line-height: 1.6;
+    }
+
+    a { color: #3b6ea5; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* ── HEADER ────────────────────────────────── */
+    header {
+      background: #1a1a1a;
+      color: #fff;
+      padding: 48px 40px 40px;
+    }
+    header h1 {
+      font-size: 26px;
+      font-weight: 600;
+      letter-spacing: -0.3px;
+      margin-bottom: 8px;
+    }
+    header p.subtitle {
+      color: #aaa;
+      font-size: 14px;
+      max-width: 560px;
+    }
+    header p.date {
+      margin-top: 20px;
+      font-size: 12px;
+      color: #666;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    /* ── MAIN CONTAINER ────────────────────────── */
+    main {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 40px 24px 80px;
+    }
+
+    /* ── SECTION TITLE ─────────────────────────── */
+    .section-title {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #888;
+      margin-bottom: 16px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #e0ddd8;
+    }
+
+    /* ── SUMMARY TABLE ─────────────────────────── */
+    .table-wrap {
+      overflow-x: auto;
+      margin-bottom: 56px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: #fff;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+    }
+    thead tr {
+      background: #f0ede8;
+    }
+    th {
+      padding: 12px 16px;
+      text-align: left;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: #666;
+    }
+    td {
+      padding: 14px 16px;
+      font-size: 14px;
+      vertical-align: top;
+      border-top: 1px solid #f0ede8;
+    }
+    tbody tr:hover { background: #faf9f7; }
+    td a { font-weight: 500; }
+
+    /* ── SENTIMENT BADGE ───────────────────────── */
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .badge-positive   { background: #e8f5e9; color: #2e7d32; }
+    .badge-mixed-pos  { background: #fff3e0; color: #e65100; }
+    .badge-mixed-neg  { background: #fce4ec; color: #880e4f; }
+    .badge-neutral    { background: #eceff1; color: #546e7a; }
+
+    /* ── PROVIDER CARDS ────────────────────────── */
+    .cards { margin-bottom: 56px; }
+    .card {
+      background: #fff;
+      border-radius: 8px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+      padding: 28px 32px;
+      margin-bottom: 20px;
+    }
+    .card-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .card-header h2 {
+      font-size: 20px;
+      font-weight: 600;
+    }
+    .card-header a.web {
+      font-size: 12px;
+      color: #888;
+      margin-top: 4px;
+      display: block;
+    }
+
+    .card-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px 32px;
+    }
+    @media (max-width: 620px) {
+      .card-grid { grid-template-columns: 1fr; }
+      .card { padding: 20px; }
+    }
+
+    .card-block h3 {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: #999;
+      margin-bottom: 6px;
+    }
+    .card-block p, .card-block ul {
+      font-size: 14px;
+      color: #3d3d3d;
+    }
+    .card-block ul {
+      padding-left: 16px;
+    }
+    .card-block ul li { margin-bottom: 3px; }
+
+    .contact-row {
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px solid #f0ede8;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 24px;
+      font-size: 13px;
+      color: #555;
+    }
+    .contact-row span strong { color: #2d2d2d; }
+
+    /* ── BARCELONA SECTION ─────────────────────── */
+    .barcelona-section {
+      background: #1a1a1a;
+      border-radius: 10px;
+      padding: 32px;
+      margin-bottom: 56px;
+    }
+    .barcelona-section .section-title {
+      color: #f0c060;
+      border-bottom-color: #333;
+    }
+    .barcelona-section .bcn-intro {
+      color: #bbb;
+      font-size: 14px;
+      margin-bottom: 24px;
+    }
+    .bcn-cards {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 620px) { .bcn-cards { grid-template-columns: 1fr; } }
+    .bcn-card {
+      background: #262626;
+      border-radius: 8px;
+      padding: 20px 22px;
+    }
+    .bcn-card h3 {
+      font-size: 15px;
+      font-weight: 600;
+      color: #fff;
+      margin-bottom: 4px;
+    }
+    .bcn-card .tag {
+      font-size: 11px;
+      color: #f0c060;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 12px;
+      display: block;
+    }
+    .bcn-card p, .bcn-card ul {
+      font-size: 13px;
+      color: #aaa;
+      line-height: 1.55;
+    }
+    .bcn-card ul { padding-left: 14px; }
+    .bcn-card ul li { margin-bottom: 4px; }
+    .bcn-card a { color: #7eb8f0; }
+    .bcn-phone {
+      margin-top: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      color: #fff;
+    }
+    .bcn-hours {
+      font-size: 12px;
+      color: #777;
+      margin-top: 4px;
+    }
+
+    /* ── FOOTER ────────────────────────────────── */
+    footer {
+      border-top: 1px solid #e0ddd8;
+      padding: 24px 40px;
+      font-size: 12px;
+      color: #aaa;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+<!-- ══ HEADER ══════════════════════════════════════════════════ -->
+<header>
+  <h1>Análisis de Proveedores de Máquinas de Café</h1>
+  <p class="subtitle">Resumen comparativo de marcas y proveedores para catering de eventos, bodas y celebraciones privadas.</p>
+  <p class="date">Generado el 27 de marzo de 2026</p>
+</header>
+
+<main>
+
+  <!-- ══ TABLA RESUMEN ═══════════════════════════════════════════ -->
+  <p class="section-title">Resumen comparativo</p>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Empresa</th>
+          <th>Rango de precio</th>
+          <th>Perfil de mercado</th>
+          <th>Sentimiento público</th>
+          <th>Contacto rápido</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><a href="#jura">Jura</a></td>
+          <td>No publicado (gama alta)</td>
+          <td>Oficina / Hostelería ligera / Premium</td>
+          <td><span class="badge badge-mixed-pos">Mixto-Positivo</span></td>
+          <td><a href="tel:+34910771177">+34 910 771 177</a></td>
+        </tr>
+        <tr>
+          <td><a href="#drcoffee">Dr Coffee</a></td>
+          <td>No publicado (consultar)</td>
+          <td>HoReCa / Oficina / Hostelería</td>
+          <td><span class="badge badge-mixed-pos">Mixto-Positivo</span></td>
+          <td><a href="mailto:info@dr-coffee.com">info@dr-coffee.com</a></td>
+        </tr>
+        <tr>
+          <td><a href="#taurus">Taurus</a></td>
+          <td>~105 € – 320 €</td>
+          <td>Hogar / Oficina pequeña</td>
+          <td><span class="badge badge-neutral">Mixto-Neutro</span></td>
+          <td><a href="tel:+34945567921">+34 945 567 921</a></td>
+        </tr>
+        <tr>
+          <td><a href="#tunbow">Tunbow</a></td>
+          <td>No publicado</td>
+          <td>Consumo doméstico</td>
+          <td><span class="badge badge-neutral">Neutro</span></td>
+          <td>No disponible</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ══ FICHAS DETALLADAS ═══════════════════════════════════════ -->
+  <p class="section-title">Fichas detalladas por empresa</p>
+  <div class="cards">
+
+    <!-- JURA -->
+    <div class="card" id="jura">
+      <div class="card-header">
+        <div>
+          <h2>Jura</h2>
+          <a class="web" href="https://es.jura.com/en" target="_blank">es.jura.com</a>
+        </div>
+        <span class="badge badge-mixed-pos">Mixto-Positivo</span>
+      </div>
+      <div class="card-grid">
+        <div class="card-block">
+          <h3>Productos destacados</h3>
+          <ul>
+            <li><strong>Z10</strong> — buque insignia; 40 especialidades, pantalla táctil 4,3", cold brew integrado</li>
+            <li><strong>GIGA 10 / GIGA 6</strong> — máxima capacidad para oficina y hostelería ligera</li>
+            <li><strong>Serie E</strong> (E8, E6, E4) — la más popular; el E8 prepara 17 bebidas</li>
+            <li><strong>Familia ENA</strong> y <strong>Serie C</strong> — formatos compactos</li>
+          </ul>
+        </div>
+        <div class="card-block">
+          <h3>Precios</h3>
+          <p>No publicados en web. La tienda online devuelve error. Consultar por teléfono o email. Gama percibida como alta (premium europeo).</p>
+        </div>
+        <div class="card-block">
+          <h3>Lo que dicen los clientes</h3>
+          <p><strong>A favor:</strong> calidad de café consistente a nivel de cafetería, interfaces intuitivas, limpieza automatizada que reduce la carga operativa.</p>
+          <p style="margin-top:6px"><strong>En contra:</strong> soporte postventa desigual, repuestos caros, fiabilidad cuestionada en uso intensivo continuo.</p>
+        </div>
+        <div class="card-block">
+          <h3>Orientación para catering</h3>
+          <p>Adecuada para eventos de nivel alto donde la presentación importa. Para catering de alto volumen, recomiendan sus modelos comerciales específicos (WE8, GIGA X). No ideal para producción masiva de bajo coste.</p>
+        </div>
+      </div>
+      <div class="contact-row">
+        <span>📧 <a href="mailto:atencioncliente@jura.com">atencioncliente@jura.com</a></span>
+        <span>📞 <a href="tel:+34910771177">+34 910 771 177</a> · <a href="tel:+34935687200">+34 935 687 200</a></span>
+        <span>🌐 <a href="https://es.jura.com/en/professional-products" target="_blank">Productos profesionales</a></span>
+      </div>
+    </div>
+
+    <!-- DR COFFEE -->
+    <div class="card" id="drcoffee">
+      <div class="card-header">
+        <div>
+          <h2>Dr Coffee</h2>
+          <a class="web" href="https://www.drcoffee.com/" target="_blank">drcoffee.com</a>
+        </div>
+        <span class="badge badge-mixed-pos">Mixto-Positivo</span>
+      </div>
+      <div class="card-grid">
+        <div class="card-block">
+          <h3>Líneas de producto</h3>
+          <ul>
+            <li><strong>Coffee Shop</strong> — alto rendimiento (F4, F30, Coffee Master)</li>
+            <li><strong>CVS &amp; HoReCa</strong> — hostelería y retail (M22, F200, F100, F22)</li>
+            <li><strong>OCS</strong> — oficina con leche automática (F16, F12, M12)</li>
+            <li><strong>Home</strong> — uso doméstico (E02, C11, H-series)</li>
+          </ul>
+        </div>
+        <div class="card-block">
+          <h3>Precios</h3>
+          <p>No publicados en web propia. Redirigen a Alibaba / Made-in-China para pedidos. Contacto directo para presupuesto B2B.</p>
+        </div>
+        <div class="card-block">
+          <h3>Lo que dicen los clientes</h3>
+          <p><strong>A favor:</strong> capacidad hasta ~100 tazas/día, molinillo cerámico plano con buena consistencia, limpieza automática del sistema de leche, perfiles programables.</p>
+          <p style="margin-top:6px"><strong>En contra:</strong> construcción con mucho plástico, olor inicial a plástico reportado, poca presencia en plataformas de reseñas europeas, soporte postventa local poco documentado.</p>
+        </div>
+        <div class="card-block">
+          <h3>Orientación para catering</h3>
+          <p>Sólida opción para catering de volumen medio: oficinas, lounges de hotel, bares de eventos. Buena relación capacidad/precio percibida. La falta de red de servicio local en España es el principal punto de atención.</p>
+        </div>
+      </div>
+      <div class="contact-row">
+        <span>📧 <a href="mailto:info@dr-coffee.com">info@dr-coffee.com</a></span>
+        <span>📞 +86 512-66800227 (central China — ver contacto Barcelona más abajo)</span>
+        <span>🌐 <a href="https://www.drcoffee.com/Contact-Us" target="_blank">Formulario comercial</a></span>
+      </div>
+    </div>
+
+    <!-- TAURUS -->
+    <div class="card" id="taurus">
+      <div class="card-header">
+        <div>
+          <h2>Taurus</h2>
+          <a class="web" href="https://taurus-home.com/" target="_blank">taurus-home.com</a>
+        </div>
+        <span class="badge badge-neutral">Mixto-Neutro</span>
+      </div>
+      <div class="card-grid">
+        <div class="card-block">
+          <h3>Productos y precios</h3>
+          <ul>
+            <li><strong>Accento Latte</strong> — 319,99 € (antes 449,99 €) · molinillo integrado, leche automática</li>
+            <li><strong>Euforia / Euforia Digital</strong> — 139,99 €–149,99 € · táctil, opciones programables</li>
+            <li><strong>Trento</strong> — 109,99 € · 20 bar</li>
+            <li><strong>Intenso Moka</strong> — 104,99 €</li>
+          </ul>
+        </div>
+        <div class="card-block">
+          <h3>Ofertas activas</h3>
+          <ul>
+            <li>Accento Latte: −28%</li>
+            <li>Euforia: −21%</li>
+            <li>Envíos y devoluciones gratuitas</li>
+            <li>Garantía 3 años en todos los productos</li>
+          </ul>
+        </div>
+        <div class="card-block">
+          <h3>Lo que dicen los clientes</h3>
+          <p><strong>A favor:</strong> buen café y crema para el precio, fácil de usar sin formación, muy buena relación calidad-precio en segmento doméstico.</p>
+          <p style="margin-top:6px"><strong>En contra:</strong> espumado de leche flojo vs. máquinas profesionales, limpieza frecuente (cada 4 cafés en algunos modelos), atención al cliente lenta según Trustpilot.</p>
+        </div>
+        <div class="card-block">
+          <h3>Orientación para catering</h3>
+          <p>No recomendada para catering profesional o eventos de alto volumen. Pensada para hogar y oficina pequeña. No hay casos documentados de uso en HoReCa o hostelería de eventos.</p>
+        </div>
+      </div>
+      <div class="contact-row">
+        <span>📧 <a href="mailto:atencionalcliente@taurus.es">atencionalcliente@taurus.es</a></span>
+        <span>📧 <strong>B2B:</strong> <a href="mailto:taurusprofessional@taurus.es">taurusprofessional@taurus.es</a></span>
+        <span>📞 <a href="tel:+34945567921">+34 945 567 921</a> (profesional, L–V 9–18 h)</span>
+      </div>
+    </div>
+
+    <!-- TUNBOW -->
+    <div class="card" id="tunbow">
+      <div class="card-header">
+        <div>
+          <h2>Tunbow</h2>
+          <a class="web" href="https://www.tunbow.com/" target="_blank">tunbow.com</a>
+        </div>
+        <span class="badge badge-neutral">Neutro</span>
+      </div>
+      <div class="card-grid">
+        <div class="card-block">
+          <h3>Productos</h3>
+          <p>Dos categorías visibles en web: <em>Fully Automatic Coffee Machine</em> y <em>Espresso Coffee Maker</em>. No se publican nombres de modelo, especificaciones ni fichas de producto en la web pública.</p>
+        </div>
+        <div class="card-block">
+          <h3>Precios</h3>
+          <p>No disponibles. Sin tienda online ni formulario de presupuesto. Solo contacto genérico por web.</p>
+        </div>
+        <div class="card-block">
+          <h3>Lo que dicen los clientes</h3>
+          <p><strong>A favor:</strong> durabilidad reportada (2,5 años sin errores), controles táctiles sencillos, diseño compacto.</p>
+          <p style="margin-top:6px"><strong>En contra:</strong> limpieza interna difícil (restos de molido), calidad de café inferior a máquinas comerciales, nula presencia en reseñas profesionales del sector HoReCa.</p>
+        </div>
+        <div class="card-block">
+          <h3>Orientación para catering</h3>
+          <p>No adecuada para uso profesional según la información disponible. Sin reputación en el sector hostelero ni casos de uso documentados en entornos de catering o eventos.</p>
+        </div>
+      </div>
+      <div class="contact-row">
+        <span>📞 No disponible</span>
+        <span>📧 No disponible</span>
+        <span>🌐 <a href="https://www.tunbow.com/" target="_blank">tunbow.com</a> (solo formulario de contacto genérico)</span>
+      </div>
+    </div>
+
+  </div><!-- /cards -->
+
+  <!-- ══ BARCELONA ════════════════════════════════════════════════ -->
+  <div class="barcelona-section">
+    <p class="section-title">⭐ Proveedores y distribuidores con presencia local en Barcelona</p>
+    <p class="bcn-intro">Estos contactos tienen oficina o tienda física en Barcelona o alrededores — se puede ir en persona, llamar directamente o concertar reunión sin intermediarios.</p>
+    <div class="bcn-cards">
+
+      <div class="bcn-card">
+        <h3>Jura Espresso S.L.U.</h3>
+        <span class="tag">Sede española oficial</span>
+        <ul>
+          <li>Ubicación: Sarrià-Sant Gervasi, Barcelona</li>
+          <li>Contactos locales: <strong>Eloi</strong> y <strong>Xavier</strong></li>
+        </ul>
+        <p class="bcn-phone">📞 <a href="tel:+34935687200" style="color:#7eb8f0">+34 935 68 72 00</a></p>
+        <p class="bcn-hours">Lunes–jueves 9:00–17:00 · Viernes 9:00–14:00</p>
+      </div>
+
+      <div class="bcn-card">
+        <h3>DrCoffee</h3>
+        <span class="tag">Oficina local · sin cita previa</span>
+        <ul>
+          <li>Ubicación: Montcada i Reixac (norte de Barcelona)</li>
+          <li>Accesible sin cita previa</li>
+          <li>Web española: <a href="https://drcoffee.es" target="_blank">drcoffee.es</a></li>
+          <li style="color:#f0c060; font-size:12px; margin-top:6px">Nota: presencia europea difícil de encontrar online — el contacto local es una ventaja clara.</li>
+        </ul>
+        <p class="bcn-phone">📞 <a href="tel:+34934982808" style="color:#7eb8f0">+34 934 98 28 08</a></p>
+        <p class="bcn-hours">Lunes–jueves 9:00–14:00 y 15:00–18:00 · Viernes 8:00–16:00</p>
+      </div>
+
+      <div class="bcn-card">
+        <h3>Epoca Technologies</h3>
+        <span class="tag">Distribuidor profesional</span>
+        <ul>
+          <li>Ubicación: Poblenou, Barcelona</li>
+          <li>Especialistas en equipamiento para negocios</li>
+          <li>Asesoran sobre múltiples marcas — buena opción para comparar opciones en persona</li>
+        </ul>
+        <p class="bcn-phone">📞 <a href="tel:+34665353401" style="color:#7eb8f0">+34 665 35 34 01</a></p>
+      </div>
+
+      <div class="bcn-card">
+        <h3>Casa Caffè Italia</h3>
+        <span class="tag">Tienda especializada</span>
+        <ul>
+          <li>Tienda física con personal experto en máquinas de café</li>
+          <li>Un cliente encontró una solución completa para restaurante por menos de 200 €</li>
+          <li>Ideal para consultas presenciales y ver opciones reales en funcionamiento</li>
+        </ul>
+        <p class="bcn-phone">📞 <a href="tel:+34931069970" style="color:#7eb8f0">+34 931 06 99 70</a></p>
+      </div>
+
+    </div>
+  </div>
+
+</main>
+
+<footer>
+  Documento de uso interno · Análisis preparado en marzo de 2026
+</footer>
+
+</body>
+</html>
